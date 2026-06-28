@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% block titulo %}{{ 'Editar' if cita else 'Nueva' }} Cita{% endblock %}
+{% block contenido %}
+<div class="row justify-content-center">
+  <div class="col-md-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold">
+        <i class="bi bi-calendar-plus me-2"></i>
+        {{ 'Editar cita #' + cita.id|string if cita else 'Agendar nueva cita' }}
+      </div>
+      <div class="card-body">
+        <form method="POST">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Paciente</label>
+              <select name="paciente_id" class="form-select" required>
+                <option value="">Seleccionar...</option>
+                {% for p in pacientes %}
+                <option value="{{ p.id }}"
+                  {{ 'selected' if cita and cita.paciente_id == p.id }}>
+                  {{ p.usuario.nombre_completo() }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Psicólogo</label>
+              <select name="psicologo_id" class="form-select" required>
+                <option value="">Seleccionar...</option>
+                {% for p in psicologos %}
+                <option value="{{ p.id }}"
+                  {{ 'selected' if cita and cita.psicologo_id == p.id }}>
+                  {{ p.usuario.nombre_completo() }}
+                  {% if p.especialidad %} — {{ p.especialidad }}{% endif %}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Consultorio</label>
+              <select name="consultorio_id" class="form-select">
+                <option value="">Sin asignar</option>
+                {% for c in consultorios %}
+                <option value="{{ c.id }}"
+                  {{ 'selected' if cita and cita.consultorio_id == c.id }}>
+                  {{ c.nombre }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Fecha y hora</label>
+              <input type="datetime-local" name="fecha_hora" class="form-control"
+                     value="{{ cita.fecha_hora.strftime('%Y-%m-%dT%H:%M') if cita else '' }}"
+                     required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Duración (min)</label>
+              <input type="number" name="duracion_min" class="form-control"
+                     value="{{ cita.duracion_min if cita else 50 }}" min="15" max="120">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Tipo</label>
+              <select name="tipo" class="form-select">
+                {% for val, lbl in [('primera_vez','Primera vez'),
+                                    ('seguimiento','Seguimiento'),
+                                    ('urgencia','Urgencia')] %}
+                <option value="{{ val }}"
+                  {{ 'selected' if cita and cita.tipo == val }}>{{ lbl }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            {% if cita %}
+            <div class="col-md-4">
+              <label class="form-label">Estado</label>
+              <select name="estado" class="form-select">
+                {% for val in ['pendiente','confirmada','en_curso','completada','cancelada','no_asistio'] %}
+                <option value="{{ val }}" {{ 'selected' if cita.estado == val }}>{{ val }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            {% endif %}
+            <div class="col-12">
+              <label class="form-label">Motivo</label>
+              <textarea name="motivo" class="form-control" rows="2">{{ cita.motivo if cita else '' }}</textarea>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Notas recepcionista</label>
+              <textarea name="notas_recep" class="form-control" rows="2">{{ cita.notas_recep if cita else '' }}</textarea>
+            </div>
+          </div>
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <a href="{{ url_for('recepcionista.listar_citas') }}"
+               class="btn btn-outline-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-save me-2"></i>Guardar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block titulo %}Registrar Atención{% endblock %}
+{% block contenido %}
+<div class="row justify-content-center">
+  <div class="col-md-9">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold">
+        <i class="bi bi-clipboard2-pulse me-2"></i>
+        {{ 'Editar atención' if atencion else 'Registrar atención de sesión' }}
+      </div>
+      <div class="card-body">
+        <div class="alert alert-light border mb-4">
+          <strong>Paciente:</strong> {{ cita.paciente.usuario.nombre_completo() }} —
+          <strong>Fecha:</strong> {{ cita.fecha_hora.strftime('%d/%m/%Y %H:%M') }} —
+          <strong>Tipo:</strong> {{ cita.tipo }}
+        </div>
+        <form method="POST">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Notas clínicas de sesión
+              <span class="text-danger">*</span>
+            </label>
+            <textarea name="notas_clinicas" class="form-control" rows="5"
+                      placeholder="Descripción de la sesión, observaciones..." required>
+              {{ atencion.notas_clinicas if atencion else '' }}
+            </textarea>
+            <small class="text-muted">
+              <i class="bi bi-lock-fill"></i> Confidencial — solo visible para el psicólogo
+            </small>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Diagnóstico</label>
+            <textarea name="diagnostico" class="form-control" rows="3"
+                      placeholder="Impresión diagnóstica...">
+              {{ atencion.diagnostico if atencion else '' }}
+            </textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Plan de tratamiento</label>
+            <textarea name="tratamiento" class="form-control" rows="3"
+                      placeholder="Estrategias terapéuticas, tareas para el paciente...">
+              {{ atencion.tratamiento if atencion else '' }}
+            </textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Sugerencia próxima cita</label>
+            <input type="datetime-local" name="proxima_cita" class="form-control"
+                   value="{{ atencion.proxima_cita.strftime('%Y-%m-%dT%H:%M') if atencion and atencion.proxima_cita else '' }}">
+          </div>
+          <div class="d-flex justify-content-end gap-2">
+            <a href="{{ url_for('psicologo.listar_atenciones') }}"
+               class="btn btn-outline-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-save me-2"></i>Guardar atención
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block titulo %}{{ 'Editar' if horario else 'Nuevo' }} Horario{% endblock %}
+{% block contenido %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold">
+        <i class="bi bi-clock me-2"></i>
+        {{ 'Editar horario' if horario else 'Registrar nuevo horario' }}
+      </div>
+      <div class="card-body">
+        <form method="POST">
+          <div class="mb-3">
+            <label class="form-label">Psicólogo <span class="text-danger">*</span></label>
+            <select name="psicologo_id" class="form-select" required>
+              <option value="">Seleccionar psicólogo...</option>
+              {% for p in psicologos %}
+              <option value="{{ p.id }}"
+                {{ 'selected' if horario and horario.psicologo_id == p.id }}>
+                {{ p.usuario.nombre_completo() }}
+                {% if p.especialidad %} — {{ p.especialidad }}{% endif %}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Día de la semana <span class="text-danger">*</span></label>
+            <select name="dia_semana" class="form-select" required>
+              {% for val, lbl in dias %}
+              <option value="{{ val }}"
+                {{ 'selected' if horario and horario.dia_semana == val }}>
+                {{ lbl }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label">Hora inicio <span class="text-danger">*</span></label>
+              <input type="time" name="hora_inicio" class="form-control"
+                     value="{{ horario.hora_inicio.strftime('%H:%M') if horario else '08:00' }}"
+                     required>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Hora fin <span class="text-danger">*</span></label>
+              <input type="time" name="hora_fin" class="form-control"
+                     value="{{ horario.hora_fin.strftime('%H:%M') if horario else '17:00' }}"
+                     required>
+            </div>
+          </div>
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <a href="{{ url_for('admin.listar_horarios') }}"
+               class="btn btn-outline-secondary">
+              <i class="bi bi-arrow-left me-1"></i>Cancelar
+            </a>
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-save me-2"></i>
+              {{ 'Actualizar' if horario else 'Guardar horario' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

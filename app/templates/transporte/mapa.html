@@ -1,0 +1,572 @@
+{% extends 'base.html' %}
+{% block titulo %}Rutas de Transporte{% endblock %}
+
+{% block estilos_extra %}
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<!-- Leaflet Routing Machine CSS -->
+<link rel="stylesheet"
+      href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css"/>
+<style>
+  #mapa {
+    height: 520px;
+    width: 100%;
+    border-radius: 12px;
+    z-index: 1;
+  }
+  .panel-rutas {
+    max-height: 520px;
+    overflow-y: auto;
+  }
+  .consultorio-card {
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border-left: 4px solid transparent;
+  }
+  .consultorio-card:hover {
+    border-left-color: #0d6efd;
+    background-color: #f8f9ff;
+  }
+  .consultorio-card.activo {
+    border-left-color: #198754;
+    background-color: #f0fff4;
+  }
+  .info-ruta {
+    font-size: 0.85rem;
+  }
+  .leaflet-routing-container {
+    display: none; /* ocultamos el panel nativo de LRM */
+  }
+  .badge-distancia {
+    font-size: 0.75rem;
+  }
+  .origen-marker {
+    animation: pulso 1.5s infinite;
+  }
+  @keyframes pulso {
+    0%   { box-shadow: 0 0 0 0 rgba(13,110,253,0.5); }
+    70%  { box-shadow: 0 0 0 12px rgba(13,110,253,0); }
+    100% { box-shadow: 0 0 0 0 rgba(13,110,253,0); }
+  }
+</style>
+{% endblock %}
+
+{% block contenido %}
+<h4 class="fw-bold mb-1">
+  <i class="bi bi-bus-front me-2 text-primary"></i>Rutas al Consultorio
+</h4>
+<p class="text-muted mb-4">
+  Visualiza rutas, distancias y tiempo estimado desde tu ubicación hacia cada consultorio.
+</p>
+
+<div class="row g-3">
+  <!-- Panel izquierdo: consultorios -->
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm panel-rutas">
+      <div class="card-header bg-white fw-bold border-bottom">
+        <i class="bi bi-geo-alt-fill text-danger me-2"></i>Consultorios disponibles
+      </div>
+
+      <!-- Origen -->
+      <div class="p-3 border-bottom bg-light">
+        <div class="d-flex align-items-center gap-2">
+          <div class="rounded-circle bg-primary d-flex align-items-center
+                      justify-content-center text-white origen-marker"
+               style="width:36px;height:36px;min-width:36px">
+            <i class="bi bi-crosshair"></i>
+          </div>
+          <div>
+            <div class="fw-semibold text-primary">{{ origen.nombre }}</div>
+            <small class="text-muted">
+              {{ origen.lat }}, {{ origen.lng }}
+            </small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lista de destinos -->
+      <div id="lista-consultorios">
+        {% for d in destinos %}
+        <div class="consultorio-card p-3 border-bottom"
+             id="card-{{ d.id }}"
+             onclick="trazarRuta( {{ d.id }}, {{ d.latitud }}, {{ d.longitud }}, '{{ d.nombre }}')">
+          <div class="d-flex align-items-start gap-2">
+            <div class="rounded-circle d-flex align-items-center justify-content-center
+                        text-white mt-1 flex-shrink-0"
+                 style="width:32px;height:32px;background-color: {{ loop.cycle('#e74c3c','#2ecc71','#f39c12') }}">
+              {{ loop.index }}
+            </div>
+            <div class="flex-grow-1">
+              <div class="fw-semibold">{{ d.nombre }}</div>
+              <small class="text-muted">
+                <i class="bi bi-geo me-1"></i>{{ d.direccion }}
+              </small>
+              <!-- Info dinámica de ruta -->
+              <div id="info-{{ d.id }}" class="info-ruta mt-2 d-none">
+                <div class="d-flex gap-2 flex-wrap">
+                  <span class="badge bg-primary badge-distancia" id="dist-{{ d.id }}">
+                    <i class="bi bi-rulers me-1"></i>—
+                  </span>
+                  <span class="badge bg-success badge-distancia" id="tiempo-{{ d.id }}">
+                    <i class="bi bi-clock me-1"></i>—
+                  </span>
+                </div>
+              </div>
+            </div>
+            <i class="bi bi-chevron-right text-muted mt-1"></i>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Botón calcular todas -->
+      <div class="p-3">
+        <button class="btn btn-outline-primary w-100" onclick="calcularTodasLasRutas()">
+          <i class="bi bi-calculator me-2"></i>Calcular todas las distancias
+        </button>
+      </div>
+    </div>
+
+    <!-- Panel resumen -->
+    <div class="card border-0 shadow-sm mt-3" id="panel-resumen" style="display:none!important">
+      <div class="card-header bg-white fw-bold">
+        <i class="bi bi-trophy me-2 text-warning"></i>Consultorio más cercano
+      </div>
+      <div class="card-body" id="contenido-resumen">
+      </div>
+    </div>
+  </div>
+
+  <!-- Mapa -->
+  <div class="col-md-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-2">
+        <div id="mapa"></div>
+      </div>
+      <div class="card-footer bg-white border-0 d-flex gap-2 flex-wrap">
+        <button class="btn btn-sm btn-outline-secondary" onclick="centrarMapa()">
+          <i class="bi bi-fullscreen me-1"></i>Centrar mapa
+        </button>
+        <button class="btn btn-sm btn-outline-danger" onclick="limpiarRutas()">
+          <i class="bi bi-trash me-1"></i>Limpiar rutas
+        </button>
+        <div class="ms-auto d-flex align-items-center gap-3 small text-muted">
+          <span><span class="badge bg-primary me-1">●</span>Origen</span>
+          <span><span class="badge bg-danger me-1">●</span>Consultorio</span>
+          <span><span class="badge bg-success me-1">—</span>Ruta activa</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Paradas simuladas -->
+    <div class="card border-0 shadow-sm mt-3">
+      <div class="card-header bg-white fw-bold">
+        <i class="bi bi-signpost-2 me-2 text-info"></i>
+        Paradas de transporte público simuladas
+        <span class="badge bg-info text-dark ms-2">Simulación</span>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-hover mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Línea</th>
+                <th>Parada</th>
+                <th>Referencia</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-paradas">
+              <!-- Se llena dinámicamente con JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- Leaflet Routing Machine -->
+<script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.min.js"></script>
+
+<script>
+// ── Datos desde Flask ──────────────────────────────────────────────────────
+const ORIGEN = {
+  lat: {{ origen.lat }},
+  lng: {{ origen.lng }},
+  nombre: '{{ origen.nombre }}'
+};
+
+const DESTINOS = [
+  {% for d in destinos %}
+  {
+    id: {{ d.id }},
+    nombre: '{{ d.nombre }}',
+    direccion: '{{ d.direccion }}',
+    lat: {{ d.latitud }},
+    lng: {{ d.longitud }}
+  }{% if not loop.last %},{% endif %}
+  {% endfor %}
+];
+
+// Paradas simuladas de transporte público (La Paz)
+const PARADAS_SIMULADAS = [
+  { linea: 'Línea Roja',    parada: 'Terminal Minasa',       ref: 'Av. Montes esq. Bautista',  lat: -16.500, lng: -68.147 },
+  { linea: 'Línea Roja',    parada: 'Plaza del Estudiante',  ref: 'Av. Villazón',               lat: -16.506, lng: -68.121 },
+  { linea: 'Línea Azul',    parada: 'Cementerio General',    ref: 'Calle Baptista',             lat: -16.486, lng: -68.139 },
+  { linea: 'Línea Azul',    parada: 'El Alto Central',       ref: 'Av. Juan Pablo II',          lat: -16.501, lng: -68.183 },
+  { linea: 'Línea Verde',   parada: 'Sopocachi',             ref: 'Av. 6 de Agosto',            lat: -16.512, lng: -68.125 },
+  { linea: 'Línea Verde',   parada: 'Miraflores',            ref: 'Av. Busch',                  lat: -16.499, lng: -68.115 },
+  { linea: 'Línea Amarilla','parada': 'Villa Fátima',        ref: 'Calle Hamiraya',             lat: -16.478, lng: -68.105 },
+  { linea: 'Línea Amarilla','parada': 'San Pedro',           ref: 'Plaza San Pedro',            lat: -16.493, lng: -68.131 },
+];
+
+// Colores por consultorio
+const COLORES = ['#e74c3c', '#2ecc71', '#f39c12', '#9b59b6', '#1abc9c'];
+
+// ── Variables globales ─────────────────────────────────────────────────────
+let mapa, marcadorOrigen;
+let marcadoresDestinos  = {};
+let marcadoresParadas   = [];
+let controladoresRuta   = {};
+let datosRutas          = {};
+let rutaActivaId        = null;
+
+// ── Inicializar mapa ───────────────────────────────────────────────────────
+function inicializarMapa() {
+  mapa = L.map('mapa').setView([ORIGEN.lat, ORIGEN.lng], 12);
+
+  // Capa base OSM
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    maxZoom: 19
+  }).addTo(mapa);
+
+  // Marcador origen con ícono personalizado
+  const iconoOrigen = L.divIcon({
+    html: `<div style="
+      background:#0d6efd;color:white;border-radius:50%;
+      width:36px;height:36px;display:flex;align-items:center;
+      justify-content:center;font-size:16px;
+      box-shadow:0 2px 8px rgba(0,0,0,0.3);
+      border:3px solid white;">
+      <i class='bi bi-crosshair'></i>
+    </div>`,
+    className: '',
+    iconSize: [36, 36],
+    iconAnchor: [18, 18],
+    popupAnchor: [0, -20]
+  });
+
+  marcadorOrigen = L.marker([ORIGEN.lat, ORIGEN.lng], { icon: iconoOrigen })
+    .addTo(mapa)
+    .bindPopup(`
+      <div class="text-center">
+        <strong><i class="bi bi-crosshair text-primary"></i> ${ORIGEN.nombre}</strong><br>
+        <small class="text-muted">Ubicación actual (simulada)</small><br>
+        <small>${ORIGEN.lat.toFixed(4)}, ${ORIGEN.lng.toFixed(4)}</small>
+      </div>
+    `, { maxWidth: 220 });
+
+  // Marcadores de destinos
+  DESTINOS.forEach((d, idx) => {
+    const color  = COLORES[idx % COLORES.length];
+    const icono  = L.divIcon({
+      html: `<div style="
+        background:${color};color:white;border-radius:50% 50% 50% 0;
+        width:34px;height:34px;display:flex;align-items:center;
+        justify-content:center;font-weight:bold;font-size:14px;
+        transform:rotate(-45deg);box-shadow:0 2px 8px rgba(0,0,0,0.3);
+        border:2px solid white;">
+        <span style="transform:rotate(45deg)">${idx + 1}</span>
+      </div>`,
+      className: '',
+      iconSize: [34, 34],
+      iconAnchor: [17, 34],
+      popupAnchor: [0, -36]
+    });
+
+    const marker = L.marker([d.lat, d.lng], { icon: icono })
+      .addTo(mapa)
+      .bindPopup(`
+        <div>
+          <strong style="color:${color}">${d.nombre}</strong><br>
+          <small><i class="bi bi-geo me-1"></i>${d.direccion}</small><br>
+          <small class="text-muted">${d.lat.toFixed(4)}, ${d.lng.toFixed(4)}</small><br>
+          <button class="btn btn-sm btn-primary mt-2 w-100"
+                  onclick="trazarRuta(${d.id}, ${d.lat}, ${d.lng}, '${d.nombre}')">
+            <i class="bi bi-signpost-2 me-1"></i>Ver ruta
+          </button>
+        </div>
+      `, { maxWidth: 240 });
+
+    marcadoresDestinos[d.id] = marker;
+  });
+
+  // Paradas de transporte simuladas
+  agregarParadasSimuladas();
+
+  // Llenar tabla de paradas
+  llenarTablaParadas();
+}
+
+// ── Paradas simuladas en mapa ──────────────────────────────────────────────
+function agregarParadasSimuladas() {
+  const coloresLinea = {
+    'Línea Roja':     '#dc3545',
+    'Línea Azul':     '#0d6efd',
+    'Línea Verde':    '#198754',
+    'Línea Amarilla': '#ffc107'
+  };
+
+  PARADAS_SIMULADAS.forEach(p => {
+    const color = coloresLinea[p.linea] || '#6c757d';
+    const iconoParada = L.divIcon({
+      html: `<div style="
+        background:white;border:3px solid ${color};
+        border-radius:50%;width:16px;height:16px;
+        box-shadow:0 1px 4px rgba(0,0,0,0.3);">
+      </div>`,
+      className: '',
+      iconSize: [16, 16],
+      iconAnchor: [8, 8],
+      popupAnchor: [0, -10]
+    });
+
+    const m = L.marker([p.lat, p.lng], { icon: iconoParada })
+      .addTo(mapa)
+      .bindPopup(`
+        <div>
+          <span class="badge" style="background:${color}">${p.linea}</span><br>
+          <strong>${p.parada}</strong><br>
+          <small class="text-muted">${p.ref}</small>
+        </div>
+      `, { maxWidth: 200 });
+
+    marcadoresParadas.push(m);
+  });
+}
+
+// ── Llenar tabla de paradas ────────────────────────────────────────────────
+function llenarTablaParadas() {
+  const coloresLinea = {
+    'Línea Roja':     'danger',
+    'Línea Azul':     'primary',
+    'Línea Verde':    'success',
+    'Línea Amarilla': 'warning'
+  };
+  const tbody = document.getElementById('tabla-paradas');
+  tbody.innerHTML = PARADAS_SIMULADAS.map(p => `
+    <tr>
+      <td>
+        <span class="badge bg-${coloresLinea[p.linea] || 'secondary'}
+          ${ p.linea === 'Línea Amarilla' ? 'text-dark' : '' }">
+          ${p.linea}
+        </span>
+      </td>
+      <td class="fw-semibold">${p.parada}</td>
+      <td class="text-muted small">${p.ref}</td>
+      <td>
+        <button class="btn btn-sm btn-outline-info"
+                onclick="centrarEnParada(${p.lat}, ${p.lng}, '${p.parada}')">
+          <i class="bi bi-zoom-in"></i>
+        </button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+// ── Trazar ruta a un consultorio ───────────────────────────────────────────
+function trazarRuta(id, lat, lng, nombre) {
+  // Desactivar tarjeta previa
+  if (rutaActivaId !== null) {
+    const cardPrevia = document.getElementById(`card-${rutaActivaId}`);
+    if (cardPrevia) cardPrevia.classList.remove('activo');
+    if (controladoresRuta[rutaActivaId]) {
+      mapa.removeControl(controladoresRuta[rutaActivaId]);
+      delete controladoresRuta[rutaActivaId];
+    }
+  }
+
+  // Si se hace clic en la misma tarjeta activa, solo desactiva
+  if (rutaActivaId === id) {
+    rutaActivaId = null;
+    return;
+  }
+
+  rutaActivaId = id;
+  const card   = document.getElementById(`card-${id}`);
+  if (card) card.classList.add('activo');
+
+  const color  = COLORES[DESTINOS.findIndex(d => d.id === id) % COLORES.length];
+
+  // Crear control de ruta con OSRM público
+  const control = L.Routing.control({
+    waypoints: [
+      L.latLng(ORIGEN.lat, ORIGEN.lng),
+      L.latLng(lat, lng)
+    ],
+    routeWhileDragging: false,
+    showAlternatives: false,
+    fitSelectedRoutes: true,
+    lineOptions: {
+      styles: [{ color: color, weight: 5, opacity: 0.8 }],
+      extendToWaypoints: true,
+      missingRouteTolerance: 0
+    },
+    createMarker: () => null,  // usamos nuestros propios marcadores
+    router: L.Routing.osrmv1({
+      serviceUrl: 'https://router.project-osrm.org/route/v1',
+      profile: 'driving'
+    })
+  }).addTo(mapa);
+
+  control.on('routesfound', function(e) {
+    const ruta      = e.routes[0];
+    const distKm    = (ruta.summary.totalDistance / 1000).toFixed(2);
+    const minutos   = Math.round(ruta.summary.totalTime / 60);
+    const horas     = Math.floor(minutos / 60);
+    const mins      = minutos % 60;
+    const tiempoStr = horas > 0 ? `${horas}h ${mins}min` : `${mins} min`;
+
+    datosRutas[id] = { nombre, distKm, tiempoStr, color };
+
+    // Actualizar badge en tarjeta
+    const infoEl = document.getElementById(`info-${id}`);
+    if (infoEl) {
+      infoEl.classList.remove('d-none');
+      document.getElementById(`dist-${id}`).innerHTML =
+        `<i class="bi bi-rulers me-1"></i>${distKm} km`;
+      document.getElementById(`tiempo-${id}`).innerHTML =
+        `<i class="bi bi-clock me-1"></i>${tiempoStr}`;
+    }
+
+    // Abrir popup del marcador
+    if (marcadoresDestinos[id]) {
+      marcadoresDestinos[id].openPopup();
+    }
+
+    actualizarResumen();
+  });
+
+  control.on('routingerror', function() {
+    // Fallback: línea recta con distancia calculada manualmente
+    const distM  = mapa.distance([ORIGEN.lat, ORIGEN.lng], [lat, lng]);
+    const distKm = (distM / 1000).toFixed(2);
+    const mins   = Math.round((distM / 1000 / 30) * 60); // ~30 km/h transporte
+    const tiempoStr = mins > 59
+      ? `${Math.floor(mins/60)}h ${mins%60}min`
+      : `${mins} min`;
+
+    L.polyline([[ORIGEN.lat, ORIGEN.lng],[lat, lng]], {
+      color, weight: 4, opacity: 0.7, dashArray: '8,6'
+    }).addTo(mapa);
+
+    datosRutas[id] = { nombre, distKm, tiempoStr, color };
+
+    const infoEl = document.getElementById(`info-${id}`);
+    if (infoEl) {
+      infoEl.classList.remove('d-none');
+      document.getElementById(`dist-${id}`).innerHTML =
+        `<i class="bi bi-rulers me-1"></i>${distKm} km <small>(aprox.)</small>`;
+      document.getElementById(`tiempo-${id}`).innerHTML =
+        `<i class="bi bi-clock me-1"></i>${tiempoStr} <small>(aprox.)</small>`;
+    }
+    actualizarResumen();
+  });
+
+  controladoresRuta[id] = control;
+}
+
+// ── Calcular todas las rutas ───────────────────────────────────────────────
+function calcularTodasLasRutas() {
+  limpiarRutas();
+  let delay = 0;
+  DESTINOS.forEach(d => {
+    setTimeout(() => {
+      trazarRuta(d.id, d.lat, d.lng, d.nombre);
+    }, delay);
+    delay += 1200; // evitar flood al router
+  });
+}
+
+// ── Actualizar panel resumen ───────────────────────────────────────────────
+function actualizarResumen() {
+  if (Object.keys(datosRutas).length === 0) return;
+
+  const cercano = Object.values(datosRutas)
+    .reduce((min, r) => parseFloat(r.distKm) < parseFloat(min.distKm) ? r : min);
+
+  const panel    = document.getElementById('panel-resumen');
+  const contenido = document.getElementById('contenido-resumen');
+
+  panel.style.removeProperty('display');
+  contenido.innerHTML = `
+    <div class="text-center">
+      <i class="bi bi-trophy-fill text-warning fs-2"></i>
+      <h5 class="mt-2 fw-bold" style="color:${cercano.color}">
+        ${cercano.nombre}
+      </h5>
+      <div class="d-flex justify-content-center gap-3 mt-2">
+        <div class="text-center">
+          <div class="fs-4 fw-bold text-primary">${cercano.distKm} km</div>
+          <small class="text-muted">Distancia</small>
+        </div>
+        <div class="vr"></div>
+        <div class="text-center">
+          <div class="fs-4 fw-bold text-success">${cercano.tiempoStr}</div>
+          <small class="text-muted">Tiempo aprox.</small>
+        </div>
+      </div>
+      <p class="text-muted small mt-3 mb-0">
+        <i class="bi bi-info-circle me-1"></i>
+        Basado en rutas vehiculares. El tiempo real puede variar
+        según el tráfico y el transporte público utilizado.
+      </p>
+    </div>
+  `;
+}
+
+// ── Limpiar rutas del mapa ─────────────────────────────────────────────────
+function limpiarRutas() {
+  Object.values(controladoresRuta).forEach(c => mapa.removeControl(c));
+  controladoresRuta = {};
+  datosRutas        = {};
+  rutaActivaId      = null;
+
+  // Limpiar polilíneas manuales (fallback)
+  mapa.eachLayer(layer => {
+    if (layer instanceof L.Polyline && !(layer instanceof L.Polygon)) {
+      mapa.removeLayer(layer);
+    }
+  });
+
+  // Resetear tarjetas y badges
+  DESTINOS.forEach(d => {
+    const card   = document.getElementById(`card-${d.id}`);
+    const infoEl = document.getElementById(`info-${d.id}`);
+    if (card)   card.classList.remove('activo');
+    if (infoEl) infoEl.classList.add('d-none');
+  });
+
+  document.getElementById('panel-resumen').style.display = 'none !important';
+}
+
+// ── Centrar mapa en origen ─────────────────────────────────────────────────
+function centrarMapa() {
+  mapa.setView([ORIGEN.lat, ORIGEN.lng], 12);
+}
+
+// ── Centrar en parada específica ───────────────────────────────────────────
+function centrarEnParada(lat, lng, nombre) {
+  mapa.setView([lat, lng], 15);
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', inicializarMapa);
+</script>
+{% endblock %}

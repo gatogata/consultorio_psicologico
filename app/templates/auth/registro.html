@@ -1,0 +1,205 @@
+{% extends 'base.html' %}
+{% block titulo %}Crear cuenta{% endblock %}
+
+{% block contenido %}
+<div class="row justify-content-center my-4">
+  <div class="col-md-7">
+    <div class="card shadow-sm border-0">
+      <div class="card-body p-4">
+
+        <div class="text-center mb-4">
+          <i class="bi bi-person-plus-fill text-success" style="font-size:2.5rem"></i>
+          <h4 class="mt-2 fw-bold">Crear cuenta de paciente</h4>
+          <p class="text-muted small">
+            Completa el formulario para registrarte y solicitar citas en línea
+          </p>
+        </div>
+
+        <form method="POST" novalidate>
+
+          <!-- Datos de acceso -->
+          <h6 class="text-uppercase text-muted small fw-bold mb-3 border-bottom pb-2">
+            <i class="bi bi-shield-lock me-1"></i>Datos de acceso
+          </h6>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label">Nombre <span class="text-danger">*</span></label>
+              <input type="text" name="nombre" class="form-control"
+                     placeholder="Tu nombre" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Apellido <span class="text-danger">*</span></label>
+              <input type="text" name="apellido" class="form-control"
+                     placeholder="Tu apellido" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label">
+                Correo electrónico <span class="text-danger">*</span>
+              </label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                <input type="email" name="email" class="form-control"
+                       placeholder="correo@ejemplo.com" required>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">
+                Contraseña <span class="text-danger">*</span>
+              </label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                <input type="password" name="password" id="pass1"
+                       class="form-control" placeholder="Mínimo 6 caracteres"
+                       required minlength="6">
+                <button class="btn btn-outline-secondary" type="button"
+                        onclick="togglePassword('pass1', this)">
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">
+                Confirmar contraseña <span class="text-danger">*</span>
+              </label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+                <input type="password" name="confirmar_password" id="pass2"
+                       class="form-control" placeholder="Repite la contraseña"
+                       required minlength="6">
+                <button class="btn btn-outline-secondary" type="button"
+                        onclick="togglePassword('pass2', this)">
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+              <div id="msg-password" class="form-text"></div>
+            </div>
+          </div>
+
+          <!-- Datos personales -->
+          <h6 class="text-uppercase text-muted small fw-bold mb-3 border-bottom pb-2">
+            <i class="bi bi-person me-1"></i>Datos personales (opcionales)
+          </h6>
+          <div class="row g-3 mb-4">
+            <div class="col-md-4">
+              <label class="form-label">Fecha de nacimiento</label>
+              <input type="date" name="fecha_nacimiento" class="form-control">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Género</label>
+              <select name="genero" class="form-select">
+                <option value="">Seleccionar...</option>
+                <option value="masculino">Masculino</option>
+                <option value="femenino">Femenino</option>
+                <option value="otro">Otro</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Teléfono</label>
+              <input type="text" name="telefono" class="form-control"
+                     placeholder="70012345">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Dirección</label>
+              <input type="text" name="direccion" class="form-control"
+                     placeholder="Zona, Calle, Número — La Paz">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Motivo de consulta</label>
+              <textarea name="motivo_consulta" class="form-control" rows="2"
+                        placeholder="Describe brevemente por qué buscas atención psicológica..."></textarea>
+              <div class="form-text">
+                <i class="bi bi-lock-fill me-1 text-muted"></i>
+                Esta información es confidencial y solo la verá tu psicólogo.
+              </div>
+            </div>
+          </div>
+
+          <!-- Términos -->
+          <div class="form-check mb-4">
+            <input class="form-check-input" type="checkbox" id="terminos" required>
+            <label class="form-check-label small" for="terminos">
+              Acepto que mis datos sean utilizados para la gestión de mis citas
+              y atención psicológica en el consultorio.
+              <span class="text-danger">*</span>
+            </label>
+          </div>
+
+          <div class="d-grid mb-3">
+            <button type="submit" class="btn btn-success btn-lg" id="btnRegistrar">
+              <i class="bi bi-person-check me-2"></i>Crear mi cuenta
+            </button>
+          </div>
+
+        </form>
+
+        <div class="text-center">
+          <span class="text-muted small">¿Ya tienes cuenta?</span>
+          <a href="{{ url_for('auth.login') }}"
+             class="btn btn-outline-primary btn-sm ms-2">
+            <i class="bi bi-box-arrow-in-right me-1"></i>Iniciar sesión
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script>
+// Mostrar/ocultar contraseña
+function togglePassword(inputId, btn) {
+  const input = document.getElementById(inputId);
+  const icon  = btn.querySelector('i');
+  if (input.type === 'password') {
+    input.type = 'text';
+    icon.classList.replace('bi-eye', 'bi-eye-slash');
+  } else {
+    input.type = 'password';
+    icon.classList.replace('bi-eye-slash', 'bi-eye');
+  }
+}
+
+// Validación en tiempo real de contraseñas
+const pass1 = document.getElementById('pass1');
+const pass2 = document.getElementById('pass2');
+const msg   = document.getElementById('msg-password');
+const btn   = document.getElementById('btnRegistrar');
+
+function validarPasswords() {
+  if (!pass2.value) {
+    msg.textContent = '';
+    msg.className   = 'form-text';
+    return;
+  }
+  if (pass1.value === pass2.value) {
+    msg.textContent = '✓ Las contraseñas coinciden';
+    msg.className   = 'form-text text-success';
+    pass2.classList.remove('is-invalid');
+    pass2.classList.add('is-valid');
+  } else {
+    msg.textContent = '✗ Las contraseñas no coinciden';
+    msg.className   = 'form-text text-danger';
+    pass2.classList.remove('is-valid');
+    pass2.classList.add('is-invalid');
+  }
+}
+
+pass1.addEventListener('input', validarPasswords);
+pass2.addEventListener('input', validarPasswords);
+
+// Validar longitud mínima
+pass1.addEventListener('input', function() {
+  if (this.value.length > 0 && this.value.length < 6) {
+    this.classList.add('is-invalid');
+    this.nextElementSibling.nextElementSibling &&
+    (this.nextElementSibling.nextElementSibling.textContent = 'Mínimo 6 caracteres');
+  } else {
+    this.classList.remove('is-invalid');
+    if (this.value.length >= 6) this.classList.add('is-valid');
+  }
+  validarPasswords();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+{% block titulo %}{{ 'Editar' if usuario else 'Nuevo' }} Usuario{% endblock %}
+{% block contenido %}
+<div class="row justify-content-center">
+  <div class="col-md-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold">
+        <i class="bi bi-person-gear me-2"></i>
+        {{ 'Editar usuario: ' + usuario.nombre_completo() if usuario else 'Crear nuevo usuario' }}
+      </div>
+      <div class="card-body">
+        <form method="POST">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Nombre <span class="text-danger">*</span></label>
+              <input type="text" name="nombre" class="form-control"
+                     value="{{ usuario.nombre if usuario else '' }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Apellido <span class="text-danger">*</span></label>
+              <input type="text" name="apellido" class="form-control"
+                     value="{{ usuario.apellido if usuario else '' }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Correo electrónico <span class="text-danger">*</span></label>
+              <input type="email" name="email" class="form-control"
+                     value="{{ usuario.email if usuario else '' }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">
+                Contraseña {{ '' if usuario else '<span class="text-danger">*</span>' | safe }}
+              </label>
+              <input type="password" name="password" class="form-control"
+                     placeholder="{{ 'Dejar vacío para no cambiar' if usuario else 'Mínimo 6 caracteres' }}"
+                     {{ '' if usuario else 'required' }}>
+            </div>
+            {% if not usuario %}
+            <div class="col-md-6">
+              <label class="form-label">Rol <span class="text-danger">*</span></label>
+              <select name="rol" class="form-select" id="selectRol" required>
+                <option value="">Seleccionar rol...</option>
+                {% for val, lbl in [
+                  ('administrador','Administrador'),
+                  ('psicologo','Psicólogo'),
+                  ('paciente','Paciente'),
+                  ('recepcionista','Recepcionista'),
+                  ('director','Director clínico')
+                ] %}
+                <option value="{{ val }}">{{ lbl }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            {% endif %}
+            <div class="col-md-6">
+              <label class="form-label">Teléfono</label>
+              <input type="text" name="telefono" class="form-control"
+                     value="{{ usuario.psicologo.telefono if usuario and usuario.psicologo else
+                              (usuario.paciente.telefono if usuario and usuario.paciente else '') }}">
+            </div>
+
+            <!-- Campos para psicólogo -->
+            <div id="campos-psicologo" class="col-12 {% if not (usuario and usuario.rol == 'psicologo') %}d-none{% endif %}">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label">Especialidad</label>
+                  <input type="text" name="especialidad" class="form-control"
+                         value="{{ usuario.psicologo.especialidad if usuario and usuario.psicologo else '' }}"
+                         placeholder="Ej: Psicología clínica">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Registro profesional</label>
+                  <input type="text" name="registro_prof" class="form-control"
+                         value="{{ usuario.psicologo.registro_prof if usuario and usuario.psicologo else '' }}"
+                         placeholder="Nro. de matrícula">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Consultorio asignado</label>
+                  <select name="consultorio_id" class="form-select">
+                    <option value="">Sin asignar</option>
+                    {% for c in consultorios %}
+                    <option value="{{ c.id }}"
+                      {{ 'selected' if usuario and usuario.psicologo and
+                         usuario.psicologo.consultorio_id == c.id }}>
+                      {{ c.nombre }}
+                    </option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Campos para paciente -->
+            <div id="campos-paciente" class="col-12 {% if not (usuario and usuario.rol == 'paciente') %}d-none{% endif %}">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label">Fecha de nacimiento</label>
+                  <input type="date" name="fecha_nacimiento" class="form-control"
+                         value="{{ usuario.paciente.fecha_nacimiento.strftime('%Y-%m-%d')
+                                  if usuario and usuario.paciente and usuario.paciente.fecha_nacimiento else '' }}">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Género</label>
+                  <select name="genero" class="form-select">
+                    <option value="">Seleccionar...</option>
+                    {% for val, lbl in [('masculino','Masculino'),('femenino','Femenino'),('otro','Otro')] %}
+                    <option value="{{ val }}"
+                      {{ 'selected' if usuario and usuario.paciente and usuario.paciente.genero == val }}>
+                      {{ lbl }}
+                    </option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="col-12">
+                  <label class="form-label">Motivo de consulta</label>
+                  <textarea name="motivo_consulta" class="form-control" rows="2"
+                            placeholder="Motivo inicial de consulta...">{{ usuario.paciente.motivo_consulta if usuario and usuario.paciente else '' }}</textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <a href="{{ url_for('admin.listar_usuarios') }}"
+               class="btn btn-outline-secondary">
+              <i class="bi bi-arrow-left me-1"></i>Cancelar
+            </a>
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-save me-2"></i>
+              {{ 'Actualizar' if usuario else 'Crear usuario' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script>
+  // Mostrar campos extra según rol seleccionado
+  const selectRol = document.getElementById('selectRol');
+  if (selectRol) {
+    selectRol.addEventListener('change', function () {
+      document.getElementById('campos-psicologo').classList.add('d-none');
+      document.getElementById('campos-paciente').classList.add('d-none');
+      if (this.value === 'psicologo') {
+        document.getElementById('campos-psicologo').classList.remove('d-none');
+      } else if (this.value === 'paciente') {
+        document.getElementById('campos-paciente').classList.remove('d-none');
+      }
+    });
+  }
+</script>
+{% endblock %}

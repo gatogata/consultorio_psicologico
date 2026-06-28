@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block titulo %}Mis Citas{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0">
+    <i class="bi bi-calendar-check me-2 text-primary"></i>Mis Citas
+  </h4>
+  <a href="{{ url_for('paciente.solicitar_cita') }}" class="btn btn-primary">
+    <i class="bi bi-plus-circle me-2"></i>Nueva solicitud
+  </a>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Fecha y hora</th>
+            <th>Psicólogo</th>
+            <th>Consultorio</th>
+            <th>Tipo</th>
+            <th>Estado</th>
+            <th>Pago</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in citas %}
+          <tr>
+            <td>
+              <span class="fw-semibold">{{ c.fecha_hora.strftime('%d/%m/%Y') }}</span><br>
+              <small class="text-muted">{{ c.fecha_hora.strftime('%H:%M') }}</small>
+            </td>
+            <td>{{ c.psicologo.usuario.nombre_completo() }}</td>
+            <td>{{ c.consultorio.nombre if c.consultorio else '—' }}</td>
+            <td>
+              <span class="badge bg-secondary">{{ c.tipo.replace('_',' ') }}</span>
+            </td>
+            <td>
+              <span class="badge bg-{{
+                'warning text-dark' if c.estado=='pendiente' else
+                'primary'          if c.estado=='confirmada' else
+                'success'          if c.estado=='completada' else
+                'danger'           if c.estado=='cancelada' else 'dark'
+              }}">{{ c.estado.replace('_',' ') }}</span>
+            </td>
+            <td>
+              {% if c.pago %}
+                <span class="badge bg-success">
+                  <i class="bi bi-check"></i> Bs.{{ "%.0f"|format(c.pago.monto) }}
+                </span>
+              {% elif c.estado == 'completada' %}
+                <a href="{{ url_for('paciente.pagar_cita', cita_id=c.id) }}"
+                   class="btn btn-sm btn-outline-success">
+                  <i class="bi bi-cash me-1"></i>Pagar
+                </a>
+              {% else %}
+                <span class="text-muted small">—</span>
+              {% endif %}
+            </td>
+            <td class="text-center">
+              {% if c.estado in ['pendiente','confirmada'] %}
+              <a href="{{ url_for('paciente.cancelar_cita', id=c.id) }}"
+                 class="btn btn-sm btn-outline-danger"
+                 onclick="return confirm('¿Deseas cancelar esta cita?')"
+                 title="Cancelar cita">
+                <i class="bi bi-x-circle"></i>
+              </a>
+              {% else %}
+              <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="7" class="text-center text-muted py-4">
+              <i class="bi bi-calendar-x fs-3 d-block mb-2"></i>
+              No tienes citas registradas aún.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

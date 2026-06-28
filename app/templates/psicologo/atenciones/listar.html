@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block titulo %}Mis Atenciones{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0">
+    <i class="bi bi-clipboard2-pulse me-2 text-primary"></i>Registro de Atenciones
+  </h4>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>#</th>
+            <th>Paciente</th>
+            <th>Fecha sesión</th>
+            <th>Diagnóstico</th>
+            <th>Próxima cita</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in atenciones %}
+          <tr>
+            <td class="text-muted">{{ a.id }}</td>
+            <td class="fw-semibold">{{ a.paciente.usuario.nombre_completo() }}</td>
+            <td>
+              {{ a.fecha.strftime('%d/%m/%Y') }}<br>
+              <small class="text-muted">{{ a.fecha.strftime('%H:%M') }}</small>
+            </td>
+            <td>
+              {% if a.diagnostico %}
+                <span class="text-truncate d-inline-block" style="max-width:200px"
+                      title="{{ a.diagnostico }}">
+                  {{ a.diagnostico }}
+                </span>
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if a.proxima_cita %}
+                <span class="badge bg-info text-dark">
+                  {{ a.proxima_cita.strftime('%d/%m/%Y %H:%M') }}
+                </span>
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+            <td class="text-center">
+              <a href="{{ url_for('psicologo.editar_atencion', id=a.id) }}"
+                 class="btn btn-sm btn-outline-primary" title="Editar notas">
+                <i class="bi bi-pencil"></i>
+              </a>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6" class="text-center text-muted py-4">
+              <i class="bi bi-inbox fs-3 d-block mb-2"></i>No hay atenciones registradas.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

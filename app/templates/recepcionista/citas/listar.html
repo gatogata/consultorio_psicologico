@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% block titulo %}Gestión de Citas{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0">
+    <i class="bi bi-calendar-week me-2 text-primary"></i>Gestión de Citas
+  </h4>
+  <a href="{{ url_for('recepcionista.nueva_cita') }}" class="btn btn-primary">
+    <i class="bi bi-plus-circle me-2"></i>Nueva cita
+  </a>
+</div>
+
+<!-- Filtro por estado -->
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body py-2">
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{{ url_for('recepcionista.listar_citas') }}"
+         class="btn btn-sm {{ 'btn-secondary' if not estado else 'btn-outline-secondary' }}">
+        Todas
+      </a>
+      {% for val, lbl, color in [
+        ('pendiente','Pendientes','warning'),
+        ('confirmada','Confirmadas','primary'),
+        ('completada','Completadas','success'),
+        ('cancelada','Canceladas','danger'),
+        ('no_asistio','No asistió','dark')
+      ] %}
+      <a href="{{ url_for('recepcionista.listar_citas', estado=val) }}"
+         class="btn btn-sm {{ 'btn-'+color if estado==val else 'btn-outline-'+color }}
+                {{ 'text-dark' if val=='pendiente' and estado==val else '' }}">
+        {{ lbl }}
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>#</th>
+            <th>Paciente</th>
+            <th>Psicólogo</th>
+            <th>Fecha y hora</th>
+            <th>Tipo</th>
+            <th>Estado</th>
+            <th>Pago</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in citas %}
+          <tr>
+            <td class="text-muted">{{ c.id }}</td>
+            <td class="fw-semibold">{{ c.paciente.usuario.nombre_completo() }}</td>
+            <td>{{ c.psicologo.usuario.nombre_completo() }}</td>
+            <td>
+              <span class="d-block">{{ c.fecha_hora.strftime('%d/%m/%Y') }}</span>
+              <small class="text-muted">{{ c.fecha_hora.strftime('%H:%M') }}
+                ({{ c.duracion_min }} min)</small>
+            </td>
+            <td>
+              <span class="badge bg-secondary">{{ c.tipo.replace('_',' ') }}</span>
+            </td>
+            <td>
+              <span class="badge bg-{{
+                'warning text-dark' if c.estado=='pendiente' else
+                'primary'          if c.estado=='confirmada' else
+                'info text-dark'   if c.estado=='en_curso' else
+                'success'          if c.estado=='completada' else
+                'danger'           if c.estado=='cancelada' else 'dark'
+              }}">{{ c.estado.replace('_',' ') }}</span>
+            </td>
+            <td>
+              {% if c.pago %}
+                <span class="badge bg-success">
+                  <i class="bi bi-check"></i> Bs.{{ "%.0f"|format(c.pago.monto) }}
+                </span>
+              {% else %}
+                <span class="badge bg-outline text-muted border">Pendiente</span>
+              {% endif %}
+            </td>
+            <td class="text-center">
+              <a href="{{ url_for('recepcionista.editar_cita', id=c.id) }}"
+                 class="btn btn-sm btn-outline-primary me-1" title="Editar">
+                <i class="bi bi-pencil"></i>
+              </a>
+              {% if not c.pago and c.estado != 'cancelada' %}
+              <a href="{{ url_for('recepcionista.nuevo_pago', cita_id=c.id) }}"
+                 class="btn btn-sm btn-outline-success me-1" title="Registrar pago">
+                <i class="bi bi-cash"></i>
+              </a>
+              {% endif %}
+              {% if c.estado not in ['completada','cancelada'] %}
+              <a href="{{ url_for('recepcionista.cancelar_cita', id=c.id) }}"
+                 class="btn btn-sm btn-outline-danger" title="Cancelar"
+                 onclick="return confirm('¿Cancelar esta cita?')">
+                <i class="bi bi-x-circle"></i>
+              </a>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="8" class="text-center text-muted py-4">
+              <i class="bi bi-inbox fs-3 d-block mb-2"></i>No hay citas registradas.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

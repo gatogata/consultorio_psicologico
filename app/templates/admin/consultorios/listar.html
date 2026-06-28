@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block titulo %}Consultorios{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0">
+    <i class="bi bi-building me-2 text-primary"></i>Consultorios
+  </h4>
+  <a href="{{ url_for('admin.nuevo_consultorio') }}" class="btn btn-primary">
+    <i class="bi bi-plus-circle me-2"></i>Nuevo consultorio
+  </a>
+</div>
+
+<div class="row g-3">
+  {% for c in consultorios %}
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <h5 class="fw-bold mb-0">
+            <i class="bi bi-geo-alt-fill text-danger me-2"></i>{{ c.nombre }}
+          </h5>
+          {% if c.activo %}
+            <span class="badge bg-success">Activo</span>
+          {% else %}
+            <span class="badge bg-secondary">Inactivo</span>
+          {% endif %}
+        </div>
+        <p class="text-muted mb-1">
+          <i class="bi bi-map me-1"></i>{{ c.direccion }}
+        </p>
+        {% if c.telefono %}
+        <p class="text-muted mb-1">
+          <i class="bi bi-telephone me-1"></i>{{ c.telefono }}
+        </p>
+        {% endif %}
+        <p class="text-muted small mb-3">
+          <i class="bi bi-crosshair me-1"></i>
+          Lat: {{ c.latitud }}, Lng: {{ c.longitud }}
+        </p>
+        <p class="text-muted small mb-0">
+          <i class="bi bi-person-badge me-1"></i>
+          {{ c.psicologos|length }} psicólogo(s) asignado(s)
+        </p>
+      </div>
+      <div class="card-footer bg-white border-0 d-flex gap-2">
+        <a href="{{ url_for('admin.editar_consultorio', id=c.id) }}"
+           class="btn btn-sm btn-outline-primary flex-fill">
+          <i class="bi bi-pencil me-1"></i>Editar
+        </a>
+        <a href="{{ url_for('transporte.mapa') }}"
+           class="btn btn-sm btn-outline-info flex-fill">
+          <i class="bi bi-map me-1"></i>Ver en mapa
+        </a>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12">
+    <div class="alert alert-info">
+      <i class="bi bi-info-circle me-2"></i>No hay consultorios registrados.
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

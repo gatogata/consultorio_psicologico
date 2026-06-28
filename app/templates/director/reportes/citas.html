@@ -1,0 +1,240 @@
+{% extends 'base.html' %}
+{% block titulo %}Reporte de Citas{% endblock %}
+{% block estilos_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="fw-bold mb-0">
+      <i class="bi bi-calendar-check me-2 text-primary"></i>Reporte de Citas
+    </h4>
+    <small class="text-muted">Filtra por rango de fechas, psicólogo y estado</small>
+  </div>
+  <a href="{{ url_for('director.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>Volver
+  </a>
+</div>
+
+<!-- Filtros -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body">
+    <form method="GET" class="row g-3 align-items-end">
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold">Desde</label>
+        <input type="date" name="desde" class="form-control form-control-sm"
+               value="{{ desde }}">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold">Hasta</label>
+        <input type="date" name="hasta" class="form-control form-control-sm"
+               value="{{ hasta }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Psicólogo</label>
+        <select name="psicologo_id" class="form-select form-select-sm">
+          <option value="">Todos</option>
+          {% for p in psicologos %}
+          <option value="{{ p.id }}"
+            {{ 'selected' if psicologo_id == p.id|string }}>
+            {{ p.usuario.nombre_completo() }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold">Estado</label>
+        <select name="estado" class="form-select form-select-sm">
+          <option value="">Todos</option>
+          {% for e in ['pendiente','confirmada','completada','cancelada','no_asistio'] %}
+          <option value="{{ e }}" {{ 'selected' if estado_fil == e }}>{{ e }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold">Tipo</label>
+        <select name="tipo" class="form-select form-select-sm">
+          <option value="">Todos</option>
+          {% for t in ['primera_vez','seguimiento','urgencia'] %}
+          <option value="{{ t }}" {{ 'selected' if tipo_fil == t }}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-1">
+        <button type="submit" class="btn btn-primary btn-sm w-100">
+          <i class="bi bi-search"></i>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- KPIs del rango -->
+<div class="row g-3 mb-4">
+  {% for val, lbl, color, icon in [
+    (total,       'Total citas',      'primary', 'calendar-check'),
+    (completadas, 'Completadas',      'success', 'check-circle'),
+    (canceladas,  'Canceladas',       'danger',  'x-circle'),
+    (no_asistio,  'No asistió',       'warning', 'person-dash'),
+    (tasa_asist,  'Tasa asistencia',  'info',    'percent')
+  ] %}
+  <div class="col-6 col-md">
+    <div class="card border-0 shadow-sm text-center py-3 h-100">
+      <i class="bi bi-{{ icon }} text-{{ color }} fs-2"></i>
+      <div class="fs-3 fw-bold mt-1 text-{{ color }}">
+        {{ val }}{% if lbl == 'Tasa asistencia' %}%{% endif %}
+      </div>
+      <small class="text-muted">{{ lbl }}</small>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Gráficas -->
+<div class="row g-3 mb-4">
+  <div class="col-md-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold">
+        <i class="bi bi-bar-chart-line me-2"></i>Citas por día
+      </div>
+      <div class="card-body">
+        <canvas id="graficaDias" height="120"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold">
+        <i class="bi bi-bar-chart me-2"></i>Por psicólogo
+      </div>
+      <div class="card-body">
+        <canvas id="graficaPsi" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tabla detalle -->
+<div class="card border-0 shadow-sm">
+<div class="card-header bg-white d-flex justify-content-between align-items-center">
+  <span class="fw-bold">
+    <i class="bi bi-table me-2"></i>Detalle de citas
+    <span class="badge bg-primary ms-2">{{ total }}</span>
+  </span>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('director.exportar_citas', formato='excel',
+               desde=desde, hasta=hasta,
+               psicologo_id=psicologo_id, estado=estado_fil) }}"
+       class="btn btn-sm btn-success">
+      <i class="bi bi-file-earmark-excel me-1"></i>Excel
+    </a>
+    <a href="{{ url_for('director.exportar_citas', formato='pdf',
+               desde=desde, hasta=hasta,
+               psicologo_id=psicologo_id, estado=estado_fil) }}"
+       class="btn btn-sm btn-danger">
+      <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+    </a>
+  </div>
+</div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover table-sm align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>#</th>
+            <th>Paciente</th>
+            <th>Psicólogo</th>
+            <th>Fecha</th>
+            <th>Tipo</th>
+            <th>Estado</th>
+            <th>Pago</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in citas %}
+          <tr>
+            <td class="text-muted">{{ c.id }}</td>
+            <td>{{ c.paciente.usuario.nombre_completo() }}</td>
+            <td>{{ c.psicologo.usuario.nombre_completo() }}</td>
+            <td>
+              {{ c.fecha_hora.strftime('%d/%m/%Y') }}
+              <small class="text-muted d-block">{{ c.fecha_hora.strftime('%H:%M') }}</small>
+            </td>
+            <td><span class="badge bg-secondary">{{ c.tipo.replace('_',' ') }}</span></td>
+            <td>
+              <span class="badge bg-{{
+                'warning text-dark' if c.estado=='pendiente' else
+                'primary'          if c.estado=='confirmada' else
+                'success'          if c.estado=='completada' else
+                'danger'           if c.estado=='cancelada' else 'dark'
+              }}">{{ c.estado.replace('_',' ') }}</span>
+            </td>
+            <td>
+              {% if c.pago %}
+                <span class="text-success fw-semibold">
+                  Bs.{{ "%.2f"|format(c.pago.monto) }}
+                </span>
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="7" class="text-center text-muted py-4">
+              <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+              Sin citas en el rango seleccionado.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script>
+new Chart(document.getElementById('graficaDias'), {
+  type: 'line',
+  data: {
+    labels: {{ labels_dias }},
+    datasets: [{
+      label: 'Citas',
+      data: {{ datos_dias }},
+      borderColor: '#0d6efd',
+      backgroundColor: 'rgba(13,110,253,0.1)',
+      borderWidth: 2,
+      fill: true,
+      tension: 0.3,
+      pointRadius: 4
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+  }
+});
+
+new Chart(document.getElementById('graficaPsi'), {
+  type: 'bar',
+  data: {
+    labels: {{ labels_psi }},
+    datasets: [{
+      data: {{ datos_psi }},
+      backgroundColor: ['#0d6efd','#198754','#ffc107','#dc3545','#6f42c1'],
+      borderRadius: 6
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } }
+  }
+});
+</script>
+{% endblock %}

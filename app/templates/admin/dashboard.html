@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% block titulo %}Panel Administrador{% endblock %}
+{% block contenido %}
+<h4 class="mb-4 fw-bold"><i class="bi bi-speedometer2 me-2 text-primary"></i>Panel Administrador</h4>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card border-0 shadow-sm text-white bg-primary">
+      <div class="card-body d-flex justify-content-between align-items-center">
+        <div><div class="fs-2 fw-bold">{{ total_usuarios }}</div><div>Usuarios activos</div></div>
+        <i class="bi bi-people-fill fs-1 opacity-50"></i>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card border-0 shadow-sm text-white bg-success">
+      <div class="card-body d-flex justify-content-between align-items-center">
+        <div><div class="fs-2 fw-bold">{{ total_psicologos }}</div><div>Psicólogos</div></div>
+        <i class="bi bi-person-badge-fill fs-1 opacity-50"></i>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card border-0 shadow-sm text-white bg-info">
+      <div class="card-body d-flex justify-content-between align-items-center">
+        <div><div class="fs-2 fw-bold">{{ total_pacientes }}</div><div>Pacientes</div></div>
+        <i class="bi bi-person-heart fs-1 opacity-50"></i>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card border-0 shadow-sm text-white bg-warning">
+      <div class="card-body d-flex justify-content-between align-items-center">
+        <div><div class="fs-2 fw-bold">{{ citas_hoy }}</div><div>Citas hoy</div></div>
+        <i class="bi bi-calendar-day-fill fs-1 opacity-50"></i>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body text-center">
+        <i class="bi bi-cash-stack text-success fs-2"></i>
+        <h5 class="mt-2">Ingresos totales</h5>
+        <h3 class="fw-bold text-success">Bs. {{ "%.2f"|format(ingresos) }}</h3>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body text-center">
+        <i class="bi bi-calendar-check text-primary fs-2"></i>
+        <h5 class="mt-2">Total citas</h5>
+        <h3 class="fw-bold text-primary">{{ total_citas }}</h3>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4 d-flex gap-2 flex-column justify-content-center">
+    <a href="{{ url_for('admin.listar_usuarios') }}"
+       class="btn btn-outline-primary"><i class="bi bi-people me-2"></i>Gestionar usuarios</a>
+    <a href="{{ url_for('admin.listar_horarios') }}"
+       class="btn btn-outline-success"><i class="bi bi-clock me-2"></i>Gestionar horarios</a>
+    <a href="{{ url_for('admin.listar_consultorios') }}"
+       class="btn btn-outline-info"><i class="bi bi-building me-2"></i>Consultorios</a>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white fw-bold">
+    <i class="bi bi-clock-history me-2"></i>Citas recientes
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>#</th><th>Paciente</th><th>Psicólogo</th>
+            <th>Fecha</th><th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in citas_recientes %}
+          <tr>
+            <td>{{ c.id }}</td>
+            <td>{{ c.paciente.usuario.nombre_completo() }}</td>
+            <td>{{ c.psicologo.usuario.nombre_completo() }}</td>
+            <td>{{ c.fecha_hora.strftime('%d/%m/%Y %H:%M') }}</td>
+            <td>
+              <span class="badge bg-{{
+                'success' if c.estado == 'completada' else
+                'warning text-dark' if c.estado == 'pendiente' else
+                'primary' if c.estado == 'confirmada' else
+                'danger' if c.estado == 'cancelada' else 'secondary'
+              }}">{{ c.estado }}</span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

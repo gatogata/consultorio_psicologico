@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block titulo %}Registrar Pago{% endblock %}
+{% block contenido %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold">
+        <i class="bi bi-cash-stack me-2"></i>Registrar Pago Simulado
+      </div>
+      <div class="card-body">
+        <div class="alert alert-info mb-3">
+          <strong>Cita #{{ cita.id }}</strong> —
+          {{ cita.paciente.usuario.nombre_completo() }} con
+          {{ cita.psicologo.usuario.nombre_completo() }}<br>
+          <small>{{ cita.fecha_hora.strftime('%d/%m/%Y %H:%M') }}</small>
+        </div>
+        <form method="POST">
+          <div class="mb-3">
+            <label class="form-label">Monto (Bs.)</label>
+            <div class="input-group">
+              <span class="input-group-text">Bs.</span>
+              <input type="number" name="monto" class="form-control"
+                     step="0.50" min="0" placeholder="150.00" required>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Método de pago</label>
+            <select name="metodo" class="form-select">
+              <option value="simulado">Simulado (demostración)</option>
+              <option value="efectivo">Efectivo</option>
+              <option value="transferencia">Transferencia</option>
+            </select>
+          </div>
+          <div class="alert alert-warning">
+            <i class="bi bi-info-circle me-2"></i>
+            <strong>Pago simulado:</strong> Se generará una referencia automática
+            sin necesidad de datos bancarios.
+          </div>
+          <div class="d-flex justify-content-end gap-2">
+            <a href="{{ url_for('recepcionista.listar_pagos') }}"
+               class="btn btn-outline-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-success">
+              <i class="bi bi-check-circle me-2"></i>Confirmar pago
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

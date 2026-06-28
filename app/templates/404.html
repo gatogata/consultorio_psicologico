@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block titulo %}Página no encontrada{% endblock %}
+{% block contenido %}
+<div class="text-center mt-5">
+  <i class="bi bi-search text-muted" style="font-size:5rem"></i>
+  <h1 class="display-4 fw-bold mt-3">404</h1>
+  <h4 class="text-muted">Página no encontrada</h4>
+  <p class="text-muted">La página que buscas no existe o fue movida.</p>
+  <a href="{{ url_for('auth.redirigir_por_rol') }}" class="btn btn-primary mt-2">
+    <i class="bi bi-house me-2"></i>Volver al inicio
+  </a>
+</div>
+{% endblock %}

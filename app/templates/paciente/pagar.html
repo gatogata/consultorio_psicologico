@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block titulo %}Pagar Cita{% endblock %}
+{% block contenido %}
+<div class="row justify-content-center">
+  <div class="col-md-5">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold">
+        <i class="bi bi-cash-coin me-2"></i>Pago simulado de cita
+      </div>
+      <div class="card-body">
+        <div class="alert alert-light border mb-4">
+          <div class="row">
+            <div class="col-6">
+              <small class="text-muted">Psicólogo</small>
+              <div class="fw-semibold">{{ cita.psicologo.usuario.nombre_completo() }}</div>
+            </div>
+            <div class="col-6">
+              <small class="text-muted">Fecha</small>
+              <div class="fw-semibold">{{ cita.fecha_hora.strftime('%d/%m/%Y %H:%M') }}</div>
+            </div>
+            <div class="col-6 mt-2">
+              <small class="text-muted">Tipo</small>
+              <div>{{ cita.tipo.replace('_',' ') }}</div>
+            </div>
+            <div class="col-6 mt-2">
+              <small class="text-muted">Consultorio</small>
+              <div>{{ cita.consultorio.nombre if cita.consultorio else '—' }}</div>
+            </div>
+          </div>
+        </div>
+
+        <form method="POST">
+          <div class="mb-4">
+            <label class="form-label fw-semibold">
+              Monto a pagar (Bs.) <span class="text-danger">*</span>
+            </label>
+            <div class="input-group input-group-lg">
+              <span class="input-group-text bg-success text-white fw-bold">Bs.</span>
+              <input type="number" name="monto" class="form-control form-control-lg"
+                     step="0.50" min="1" placeholder="150.00" required>
+            </div>
+          </div>
+
+          <div class="card bg-light border-0 mb-4 p-3">
+            <div class="d-flex align-items-center mb-2">
+              <i class="bi bi-shield-check text-success fs-4 me-2"></i>
+              <span class="fw-semibold">Pago seguro simulado</span>
+            </div>
+            <p class="small text-muted mb-0">
+              Este es un pago de demostración. No se requieren datos bancarios.
+              Se generará una referencia de pago automáticamente.
+            </p>
+          </div>
+
+          <div class="d-grid gap-2">
+            <button type="submit" class="btn btn-success btn-lg">
+              <i class="bi bi-check-circle me-2"></i>Confirmar pago
+            </button>
+            <a href="{{ url_for('paciente.mis_citas') }}"
+               class="btn btn-outline-secondary">Cancelar</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

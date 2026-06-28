@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block titulo %}Gestión de Horarios{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0">
+    <i class="bi bi-clock-fill me-2 text-primary"></i>Horarios de Psicólogos
+  </h4>
+  <a href="{{ url_for('admin.nuevo_horario') }}" class="btn btn-primary">
+    <i class="bi bi-plus-circle me-2"></i>Nuevo horario
+  </a>
+</div>
+
+{% for psi in psicologos %}
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <span class="fw-bold">
+      <i class="bi bi-person-badge me-2 text-primary"></i>
+      {{ psi.usuario.nombre_completo() }}
+      {% if psi.especialidad %}
+        <small class="text-muted fw-normal">— {{ psi.especialidad }}</small>
+      {% endif %}
+    </span>
+    <a href="{{ url_for('admin.nuevo_horario') }}" class="btn btn-sm btn-outline-primary">
+      <i class="bi bi-plus"></i> Agregar
+    </a>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Día</th>
+            <th>Hora inicio</th>
+            <th>Hora fin</th>
+            <th>Disponible</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% set horarios_psi = psi.horarios %}
+          {% for h in horarios_psi %}
+          <tr>
+            <td class="fw-semibold text-capitalize">{{ h.dia_semana }}</td>
+            <td>{{ h.hora_inicio.strftime('%H:%M') }}</td>
+            <td>{{ h.hora_fin.strftime('%H:%M') }}</td>
+            <td>
+              {% if h.disponible %}
+                <span class="badge bg-success">Sí</span>
+              {% else %}
+                <span class="badge bg-danger">No</span>
+              {% endif %}
+            </td>
+            <td class="text-center">
+              <a href="{{ url_for('admin.editar_horario', id=h.id) }}"
+                 class="btn btn-sm btn-outline-primary me-1" title="Editar">
+                <i class="bi bi-pencil"></i>
+              </a>
+              <a href="{{ url_for('admin.eliminar_horario', id=h.id) }}"
+                 class="btn btn-sm btn-outline-danger" title="Eliminar"
+                 onclick="return confirm('¿Eliminar este horario?')">
+                <i class="bi bi-trash"></i>
+              </a>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="5" class="text-center text-muted py-3">
+              Sin horarios registrados
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="alert alert-info">
+  <i class="bi bi-info-circle me-2"></i>No hay psicólogos registrados aún.
+</div>
+{% endfor %}
+{% endblock %}
